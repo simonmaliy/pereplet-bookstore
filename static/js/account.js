@@ -1,5 +1,6 @@
 // Личный кабинет: доступен только после входа (сервер проверяет токен)
 
+import { isEnglish, translate } from "./language.js";
 import { apiRequest, clearSession, getToken } from "./api.js";
 import { escapeHtml, showStatus } from "./common.js";
 import { formatRub } from "./currency.js";
@@ -20,7 +21,7 @@ function renderReadingList(books) {
         <a href="book.html?id=${book.id}">${escapeHtml(book.title)}</a><br>
         <span class="hint">${escapeHtml(book.author)} · ${formatRub(book.price)}</span>
       </div>
-      <button class="btn btn-small btn-outline" type="button" data-remove>Убрать</button>
+      <button class="btn btn-small btn-outline" type="button" data-remove>${translate("Убрать")}</button>
     </div>`).join("");
 }
 
@@ -28,8 +29,8 @@ function renderOrders(orders) {
   document.getElementById("orders-empty").hidden = orders.length > 0;
   document.getElementById("orders").innerHTML = orders.map((order) => `
     <article class="order">
-      <h3>Заказ № ${order.id} — ${formatRub(order.total)}</h3>
-      <p class="hint">${new Date(order.created_at).toLocaleString("ru-RU")} · статус: ${escapeHtml(order.status)}</p>
+      <h3>${translate("Заказ")} #${order.id} — ${formatRub(order.total)}</h3>
+      <p class="hint">${new Date(order.created_at).toLocaleString(isEnglish ? "en-GB" : "ru-RU")} · ${translate("статус")}: ${escapeHtml(order.status)}</p>
       <ul>${order.items.map((item) => `<li>${escapeHtml(item.title)} × ${item.quantity}</li>`).join("")}</ul>
     </article>`).join("");
 }
@@ -74,7 +75,7 @@ async function init() {
     ]);
     document.getElementById("profile-name").textContent = user.name;
     document.getElementById("profile-email").textContent = user.email;
-    document.getElementById("profile-date").textContent = new Date(user.created_at).toLocaleDateString("ru-RU");
+    document.getElementById("profile-date").textContent = new Date(user.created_at).toLocaleDateString(isEnglish ? "en-GB" : "ru-RU");
     renderReadingList(readingList);
     renderOrders(orders);
     statusElement.hidden = true;

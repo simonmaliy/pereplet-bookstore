@@ -7,6 +7,7 @@
   <title>Контакты — «Переплёт»</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/language.js"></script>
   <script type="module" src="js/contacts.js"></script>
 </head>
 <body>
@@ -46,14 +47,16 @@
           <dt>Режим работы</dt>
           <dd>Пн–Пт: 10:00–21:00<br>Сб–Вс: 11:00–20:00</dd>
         </dl>
-        <details>
-          <summary>Как добраться</summary>
-          <p>Пять минут пешком от станции метро. Вход со стороны двора, ищите вывеску с раскрытой книгой.</p>
-        </details>
-        <details>
-          <summary>Можно ли заказать книгу, которой нет в каталоге?</summary>
+        <section class="directions" aria-labelledby="directions-title">
+          <h3 id="directions-title">Как добраться</h3>
+          <iframe title="Карта Санкт-Петербурга" loading="lazy"
+            src="https://www.openstreetmap.org/export/embed.html?bbox=30.292%2C59.916%2C30.363%2C59.955&amp;layer=mapnik"></iframe>
+          <p><a href="https://www.openstreetmap.org/#map=13/59.935/30.327">Открыть карту</a></p>
+        </section>
+        <section class="answer-block">
+          <h3>Можно ли заказать книгу, которой нет в каталоге?</h3>
           <p>Да. Напишите нам через форму обратной связи, указав тему «Заказ книги», — мы проверим наличие у поставщиков.</p>
-        </details>
+        </section>
       </section>
 
       <section class="card" aria-labelledby="feedback-title">
@@ -73,10 +76,10 @@
             <label for="fb-topic">Тема</label>
             <select id="fb-topic" name="topic" aria-describedby="fb-topic-error">
               <option value="">— выберите тему —</option>
-              <option>Вопрос о заказе</option>
-              <option>Заказ книги</option>
-              <option>Предложение</option>
-              <option>Другое</option>
+              <option value="Вопрос о заказе">Вопрос о заказе</option>
+              <option value="Заказ книги">Заказ книги</option>
+              <option value="Предложение">Предложение</option>
+              <option value="Другое">Другое</option>
             </select>
             <span class="field-error" id="fb-topic-error" aria-live="polite"></span>
           </div>
@@ -104,7 +107,6 @@
     <div class="container">
       <div>
         <p><strong>«Переплёт»</strong> — книжный магазин</p>
-        <p>Учебный проект по дисциплине «Введение в интернет-технологии», 2026</p>
       </div>
       <div>
         <p>Санкт-Петербург, ул. Книжная, 12</p>

@@ -7,6 +7,7 @@
   <title>Каталог — «Переплёт»</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/language.js"></script>
   <script type="module" src="js/catalog.js"></script>
 </head>
 <body>
@@ -37,10 +38,10 @@
     </div>
 
     <div class="container catalog-layout">
-      <aside class="filters card" aria-labelledby="filters-title">
+      <section class="filters card" aria-labelledby="filters-title">
         <h2 id="filters-title" class="h3">Фильтры</h2>
         <form id="filter-form" novalidate>
-          <div class="field">
+          <div class="field catalog-search">
             <label for="search">Название или автор</label>
             <input id="search" name="q" type="search" maxlength="60" placeholder="Например, Лем">
             <span class="field-error" id="search-error" aria-live="polite"></span>
@@ -55,28 +56,31 @@
             <legend>Цена, ₽</legend>
             <div class="price-range">
               <div class="field">
-                <label for="min-price">от</label>
-                <input id="min-price" name="min_price" type="number" min="0" step="10" inputmode="numeric">
+                <label for="min-price" class="visually-hidden">от</label>
+                <input id="min-price" name="min_price" type="number" min="0" step="10" inputmode="numeric" placeholder="от" aria-describedby="min-price-error">
                 <span class="field-error" id="min-price-error" aria-live="polite"></span>
               </div>
               <div class="field">
-                <label for="max-price">до</label>
-                <input id="max-price" name="max_price" type="number" min="0" step="10" inputmode="numeric">
+                <label for="max-price" class="visually-hidden">до</label>
+                <input id="max-price" name="max_price" type="number" min="0" step="10" inputmode="numeric" placeholder="до" aria-describedby="max-price-error">
                 <span class="field-error" id="max-price-error" aria-live="polite"></span>
               </div>
             </div>
           </fieldset>
-          <div class="hero-actions">
-            <button class="btn" type="submit">Показать</button>
-            <button class="btn btn-outline" type="reset">Сбросить</button>
+          <div class="field">
+            <label for="year">Год первой публикации</label>
+            <input id="year" name="year" type="number" min="1" max="9999" step="1" inputmode="numeric">
+            <span class="field-error" id="year-error" aria-live="polite"></span>
           </div>
-        </form>
-      </aside>
-
-      <section aria-labelledby="results-title">
-        <div class="catalog-toolbar">
-          <h2 id="results-title" class="h3"><span id="results-count">…</span></h2>
-          <div class="toolbar-controls">
+          <div class="field">
+            <label for="binding">Переплёт</label>
+            <select id="binding" name="binding">
+              <option value="">Любой переплёт</option>
+              <option value="твёрдый">Твёрдый</option>
+              <option value="мягкий">Мягкий</option>
+            </select>
+          </div>
+          <div class="field">
             <label for="sort">Сортировка</label>
             <select id="sort">
               <option value="title">по названию</option>
@@ -84,13 +88,22 @@
               <option value="price_desc">сначала дороже</option>
               <option value="year_desc">сначала новые</option>
             </select>
-            <div class="currency-box">
-              <label for="currency">Валюта</label>
-              <select id="currency"></select>
-            </div>
           </div>
-        </div>
+          <div class="field">
+            <label for="currency">Валюта</label>
+            <select id="currency"></select>
+          </div>
+          <label class="checkbox"><input name="in_stock" type="checkbox" value="true"> Только в наличии</label>
+          <div class="filter-actions">
+            <button class="btn" type="submit">Показать</button>
+            <button class="btn btn-outline" type="reset">Сбросить</button>
+          </div>
+        </form>
         <p class="hint" id="currency-status" aria-live="polite"></p>
+      </section>
+
+      <section aria-labelledby="results-title">
+        <h2 id="results-title" class="h3"><span id="results-count">…</span></h2>
         <p class="status loader" id="catalog-status" role="status">Загружаем каталог…</p>
         <ul class="book-grid" id="catalog"></ul>
       </section>
@@ -101,7 +114,6 @@
     <div class="container">
       <div>
         <p><strong>«Переплёт»</strong> — книжный магазин</p>
-        <p>Учебный проект по дисциплине «Введение в интернет-технологии», 2026</p>
       </div>
       <div>
         <p>Санкт-Петербург, ул. Книжная, 12</p>

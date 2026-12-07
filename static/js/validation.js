@@ -1,3 +1,4 @@
+import { translate } from "./language.js";
 // Проверка полей форм до отправки. Сообщение выводится рядом с полем.
 
 export const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/;
@@ -5,7 +6,7 @@ export const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/;
 export function setFieldError(input, message) {
   const errorElement = document.getElementById(`${input.id}-error`);
   input.setAttribute("aria-invalid", message ? "true" : "false");
-  if (errorElement) errorElement.textContent = message;
+  if (errorElement) errorElement.textContent = translate(message);
 }
 
 // rules: { idПоля: (значение, поле) => текст ошибки или "" }

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450" width="300" height="450">
+<rect width="300" height="450" fill="#643043"/>
+<rect x="14" y="14" width="272" height="422" fill="none" stroke="#e9d9b8" stroke-width="1.5"/>
+<rect width="12" height="450" fill="#000" opacity=".18"/>
+<g text-anchor="middle" font-family="Georgia, serif">
+<text x="150" y="98" font-size="24" fill="#fbf6ec">Анна Каренина</text>
+<text x="150" y="388" font-size="15" fill="#e9d9b8">Лев Толстой</text>
+</g>
+<g fill="none" stroke="#e9d9b8" stroke-width="2" stroke-linejoin="round"><path d="M95 260q25-16 55 5q30-21 55-5v65q-25-16-55 5q-30-21-55-5z M150 265v65"/></g>
+</svg>

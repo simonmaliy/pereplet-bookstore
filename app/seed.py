@@ -7,20 +7,24 @@ from .seed_data import BOOKS, GENRES
 def seed() -> None:
     db.init_schema()
     with db.connect() as conn:
-        if conn.execute("SELECT COUNT(*) FROM books").fetchone()[0] == 0:
-            conn.executemany("INSERT INTO genres (slug, name) VALUES (?, ?)", GENRES)
-            genre_ids = {row["slug"]: row["id"] for row in conn.execute("SELECT id, slug FROM genres")}
+        conn.execute("BEGIN IMMEDIATE")
+        conn.executemany("INSERT OR IGNORE INTO genres (slug, name) VALUES (?, ?)", GENRES)
+        genre_ids = {row["slug"]: row["id"] for row in conn.execute("SELECT id, slug FROM genres")}
+        present = {(row["title"], row["author"]) for row in conn.execute("SELECT title, author FROM books")}
+        missing_books = []
+        for number, (genre, title, author, year, pages, price, binding, stock,
+                     featured, description) in enumerate(BOOKS, start=1):
+            if (title, author) in present:
+                continue
+            missing_books.append((genre_ids[genre], title, author, year, pages, price, binding,
+                                  stock, int(featured), f"img/covers/{number}.svg", description))
+        if missing_books:
             conn.executemany(
                 "INSERT INTO books (genre_id, title, author, year, pages, price, binding, stock, "
                 "featured, cover, description) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                [
-                    (genre_ids[g], title, author, year, pages, price, binding, stock, int(featured),
-                     f"img/covers/{number}.svg", description)
-                    for number, (g, title, author, year, pages, price, binding, stock, featured,
-                                 description) in enumerate(BOOKS, start=1)
-                ],
+                missing_books,
             )
-            print(f"Добавлено жанров: {len(GENRES)}, книг: {len(BOOKS)}")
+            print(f"Добавлено книг: {len(missing_books)}")
 
     if config.DEMO_USER_EMAIL and config.DEMO_USER_PASSWORD:
         if not db.get_user_by_email(config.DEMO_USER_EMAIL):

@@ -1,3 +1,4 @@
+import { isEnglish, translate } from "./language.js";
 // Каталог: фильтр, поиск, сортировка и пересчёт цен в валюту без перезагрузки
 
 import { apiRequest } from "./api.js";
@@ -17,6 +18,7 @@ let currency = getSelectedCurrency();
 let rates = null;
 
 const filterRules = {
+  year: (value, input) => input.validity.valid ? "" : "Введите целый год от 1 до 9999",
   "search": (value) => (value.length === 1 ? "Введите хотя бы 2 символа" : ""),
   "min-price": (value) => (value !== "" && Number(value) < 0 ? "Цена не может быть отрицательной" : ""),
   "max-price": (value) => {
@@ -36,7 +38,7 @@ function booksWord(n) {
 
 function render() {
   catalog.innerHTML = books.map((book) => bookCardHtml(book, currency, rates)).join("");
-  countElement.textContent = `Найдено: ${books.length} ${booksWord(books.length)}`;
+  countElement.textContent = isEnglish ? `Found: ${books.length}` : `Найдено: ${books.length} ${booksWord(books.length)}`;
   if (!books.length) showStatus(statusElement, "По заданным условиям ничего не нашлось. Измените фильтры.");
 }
 
@@ -62,7 +64,7 @@ async function loadBooks() {
   } catch (error) {
     books = [];
     catalog.innerHTML = "";
-    countElement.textContent = "Каталог недоступен";
+    countElement.textContent = translate("Каталог недоступен");
     showStatus(statusElement, error.message, "status-error");
   }
 }
@@ -71,7 +73,7 @@ async function loadGenres() {
   try {
     const genres = await apiRequest("/api/genres");
     for (const genre of genres) {
-      genreSelect.add(new Option(`${genre.name} (${genre.books_count})`, genre.slug));
+      genreSelect.add(new Option(`${translate(genre.name)} (${genre.books_count})`, genre.slug));
     }
   } catch {
     // Если жанры не загрузились, фильтр «Все жанры» продолжает работать
@@ -82,7 +84,8 @@ function restoreFiltersFromUrl() {
   const params = new URLSearchParams(location.search);
   for (const [key, value] of params) {
     const field = form.elements.namedItem(key);
-    if (field) field.value = value;
+    if (field?.type === "checkbox") field.checked = value === field.value;
+    else if (field) field.value = value;
   }
   if (params.has("sort")) sortSelect.value = params.get("sort");
 }
@@ -94,11 +97,15 @@ form.addEventListener("submit", (event) => {
 
 form.addEventListener("reset", () => {
   Object.keys(filterRules).forEach((id) => setFieldError(form.querySelector(`#${id}`), ""));
+  sortSelect.selectedIndex = 0;
   setTimeout(loadBooks); // ждём, пока форма очистит поля
 });
 
-genreSelect.addEventListener("change", loadBooks);
-sortSelect.addEventListener("change", loadBooks);
+for (const control of [genreSelect, sortSelect]) {
+  control.addEventListener("change", () => {
+    if (validateForm(form, filterRules)) loadBooks();
+  });
+}
 
 setupCurrencySelect(
   document.getElementById("currency"),

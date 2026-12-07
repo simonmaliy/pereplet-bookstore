@@ -1,3 +1,4 @@
+import { isEnglish, translate } from "./language.js";
 // Внешний источник данных: ежедневные курсы валют ЦБ РФ (www.cbr-xml-daily.ru)
 
 const RATES_URL = "https://www.cbr-xml-daily.ru/daily_json.js";
@@ -56,7 +57,7 @@ export function convertPrice(rub, code, rates) {
 // onChange(rates, code) вызывается, когда нужно перерисовать цены.
 export function setupCurrencySelect(select, statusElement, onChange) {
   for (const [code, { label }] of Object.entries(CURRENCIES)) {
-    select.add(new Option(label, code));
+    select.add(new Option(isEnglish ? code : label, code));
   }
   select.value = getSelectedCurrency();
 
@@ -69,15 +70,15 @@ export function setupCurrencySelect(select, statusElement, onChange) {
       return;
     }
     statusElement.className = "hint loader";
-    statusElement.textContent = "Загружаем курс ЦБ РФ…";
+    statusElement.textContent = translate("Загружаем курс ЦБ РФ…");
     try {
       const { date, rates } = await loadRates();
       statusElement.className = "hint";
-      statusElement.textContent = `Курс ЦБ РФ на ${date.toLocaleDateString("ru-RU")}: 1 ${code} = ${rates[code].toFixed(2)} ₽`;
+      statusElement.textContent = isEnglish ? `Rate on ${date.toLocaleDateString("en-GB")}: 1 ${code} = ${rates[code].toFixed(2)} RUB` : `Курс ЦБ РФ на ${date.toLocaleDateString("ru-RU")}: 1 ${code} = ${rates[code].toFixed(2)} ₽`;
       onChange(rates, code);
     } catch {
       statusElement.className = "hint status-error";
-      statusElement.textContent = "Не удалось получить курсы валют — цены показаны в рублях.";
+      statusElement.textContent = translate("Не удалось получить курсы валют — цены показаны в рублях.");
       onChange(null, "RUB");
     }
   }

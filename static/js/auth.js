@@ -63,3 +63,14 @@ registerForm.addEventListener("submit", (event) => {
     password: registerForm.querySelector("#reg-password").value,
   });
 });
+
+const modeButtons = document.querySelectorAll(".auth-switch button");
+for (const button of modeButtons) {
+  button.addEventListener("click", () => {
+    for (const mode of modeButtons) {
+      const selected = mode === button;
+      mode.setAttribute("aria-pressed", String(selected));
+      document.getElementById(mode.getAttribute("aria-controls")).hidden = !selected;
+    }
+  });
+}

@@ -1,5 +1,6 @@
 // Корзина: количество меняется без перезагрузки, заказ оформляется на сервере
 
+import { isEnglish, translate } from "./language.js";
 import { apiRequest, getToken } from "./api.js";
 import { clearCart, escapeHtml, getCart, setCartQuantity, showStatus } from "./common.js";
 import { formatRub } from "./currency.js";
@@ -35,7 +36,7 @@ function rowHtml(book, quantity) {
         </div>
       </td>
       <td data-label="Сумма">${formatRub(book.price * quantity)}</td>
-      <td><button class="btn btn-small btn-outline" type="button" data-remove>Удалить</button></td>
+      <td><button class="btn btn-small btn-outline" type="button" data-remove>${translate("Удалить")}</button></td>
     </tr>`;
 }
 
@@ -56,7 +57,7 @@ function render() {
   const subtotal = ids.reduce((sum, id) => sum + books[id].price * cart[id], 0);
   const delivery = subtotal === 0 || subtotal >= FREE_DELIVERY_FROM ? 0 : DELIVERY_PRICE;
   document.getElementById("summary-count").textContent = count;
-  document.getElementById("summary-delivery").textContent = subtotal === 0 ? "—" : delivery ? formatRub(delivery) : "бесплатно";
+  document.getElementById("summary-delivery").textContent = subtotal === 0 ? "—" : delivery ? formatRub(delivery) : translate("бесплатно");
   document.getElementById("summary-total").textContent = formatRub(subtotal + delivery);
   checkoutButton.disabled = count === 0;
 }
@@ -85,7 +86,7 @@ checkoutButton.addEventListener("click", async () => {
     const order = await apiRequest("/api/orders", { method: "POST", body: { items }, auth: true });
     clearCart();
     render();
-    showStatus(checkoutStatus, `Заказ № ${order.id} на ${formatRub(order.total)} оформлен.`, "status-ok");
+    showStatus(checkoutStatus, isEnglish ? `Order #${order.id} placed. Total: ${formatRub(order.total)}.` : `Заказ № ${order.id} на ${formatRub(order.total)} оформлен.`, "status-ok");
     checkoutStatus.insertAdjacentHTML("beforeend", ' <a href="account.html">Мои заказы</a>');
   } catch (error) {
     checkoutButton.disabled = false;

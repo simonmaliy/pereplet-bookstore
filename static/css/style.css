@@ -188,8 +188,12 @@ h3 { font-size: 1.1rem; }
 .price-alt { display: block; font-size: 0.8rem; font-weight: 400; color: var(--muted); }
 
 /* ===== Каталог ===== */
-.catalog-layout { display: grid; grid-template-columns: 260px 1fr; gap: 24px; align-items: start; }
-.filters { position: sticky; top: 16px; }
+.catalog-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+#filter-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)); gap: 12px 16px; align-items: start; }
+#filter-form > .checkbox { align-self: center; }
+.filter-actions { grid-column: 1 / -1; display: flex; gap: 8px; }
+.filter-actions .btn { white-space: nowrap; }
+
 .filters fieldset { border: 0; padding: 0; margin: 0 0 14px; }
 .filters legend { font-weight: 600; margin-bottom: 6px; }
 .price-range { display: flex; gap: 8px; }
@@ -255,7 +259,11 @@ details summary { cursor: pointer; font-weight: 600; }
 .slogan { font-family: var(--serif); font-style: italic; font-size: 1.2rem; color: var(--accent); }
 
 /* ===== Вход и кабинет ===== */
-.auth-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; max-width: 900px; }
+.auth-layout { max-width: 540px; }
+.auth-switch { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.auth-switch [aria-pressed="true"] { background: var(--accent, #7a2e3a); color: #fff; }
+.directions iframe { display: block; width: 100%; height: 260px; border: 0; border-radius: 8px; }
+.directions { margin-block: 20px; }
 .account-layout { display: grid; grid-template-columns: 280px 1fr; gap: 24px; align-items: start; }
 .order { border-top: 1px solid var(--line); padding: 12px 0; }
 .order ul { margin: 6px 0 0; padding-left: 20px; }
@@ -274,7 +282,6 @@ details summary { cursor: pointer; font-weight: 600; }
 /* ===== Адаптивность ===== */
 @media (max-width: 900px) {
   .catalog-layout, .cart-layout, .contacts-layout, .account-layout { grid-template-columns: 1fr; }
-  .filters { position: static; }
   .hero .container { grid-template-columns: 1fr; padding-block: 32px; }
 }
 
@@ -294,3 +301,54 @@ details summary { cursor: pointer; font-weight: 600; }
 }
 
 .h3 { font-size: 1.15rem; }
+
+.site-language { width: auto; max-width: 100%; }
+
+/* Вся панель каталога располагается над результатами. */
+#filter-form { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#filter-form .catalog-search { grid-column: 1 / -1; }
+#filter-form > .checkbox { align-self: end; padding-block: 10px; }
+.filters #currency-status:empty { display: none; }
+.answer-block { border-top: 1px solid var(--border, #e4d8c4); padding-block: 12px; }
+.answer-block h3 { margin: 0 0 6px; }
+.answer-block p { margin: 0; }
+
+@media (max-width: 850px) {
+  #filter-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 485px) {
+  #filter-form { grid-template-columns: minmax(0, 1fr); }
+}
+
+#filter-form .field { min-width: 0; margin-bottom: 0; }
+#filter-form fieldset { min-width: 0; margin: 0; }
+#filter-form legend { padding: 0; margin-bottom: 4px; font-size: 0.95rem; }
+#filter-form input:not([type="checkbox"]), #filter-form select { height: 44px; }
+#filter-form .field-error:empty { min-height: 0; margin-top: -4px; }
+.cart-action [hidden] { display: none; }
+.cart-action { display: inline-block; max-width: 100%; }
+.book-card .cart-action { width: 100%; }
+.book-card .cart-action > .btn { width: 100%; }
+.cart-stepper {
+  display: grid;
+  grid-template-columns: minmax(32px, 1fr) minmax(2ch, 1fr) minmax(32px, 1fr);
+  align-items: center;
+  min-height: 38px;
+  border-radius: 8px;
+  background: #f4e6eb;
+  color: #70283b;
+  text-align: center;
+}
+.cart-stepper button {
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+.cart-stepper button:hover:not(:disabled) { background: #ead4dd; }
+.cart-stepper button:disabled { opacity: 0.5; cursor: default; }

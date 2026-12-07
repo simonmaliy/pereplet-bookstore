@@ -1,8 +1,12 @@
+import { translate } from "./language.js";
 // Главная: подборки по жанру переключаются без перезагрузки страницы
 
+import { getSelectedCurrency, loadRates } from "./currency.js";
 import { apiRequest } from "./api.js";
 import { bookCardHtml, handleAddToCartClicks, showStatus } from "./common.js";
 
+const currency = getSelectedCurrency();
+const rates = currency === "RUB" ? Promise.resolve(null) : loadRates().catch(() => null);
 const tabs = document.getElementById("genre-tabs");
 const picks = document.getElementById("picks");
 const statusElement = document.getElementById("picks-status");
@@ -11,8 +15,8 @@ async function showPicks(genre) {
   showStatus(statusElement, "Загружаем подборку…", "loader");
   const query = genre ? `genre=${encodeURIComponent(genre)}` : "featured=true";
   try {
-    const books = await apiRequest(`/api/books?${query}`);
-    picks.innerHTML = books.slice(0, 6).map((book) => bookCardHtml(book)).join("");
+    const [books, exchange] = await Promise.all([apiRequest(`/api/books?${query}`), rates]);
+    picks.innerHTML = books.slice(0, 6).map((book) => bookCardHtml(book, currency, exchange)).join("");
     showStatus(statusElement, books.length ? "" : "В этом жанре пока нет книг.");
   } catch (error) {
     picks.innerHTML = "";
@@ -28,7 +32,7 @@ async function loadGenreTabs() {
       button.type = "button";
       button.dataset.genre = genre.slug;
       button.setAttribute("aria-pressed", "false");
-      button.textContent = genre.name;
+      button.textContent = translate(genre.name);
       tabs.append(button);
     }
   } catch {

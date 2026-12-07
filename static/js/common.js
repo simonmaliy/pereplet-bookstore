@@ -1,3 +1,4 @@
+import { translate } from "./language.js";
 // Общие функции для всех страниц: корзина, шапка, карточка книги
 
 import { getSavedUser } from "./api.js";
@@ -18,6 +19,7 @@ export function getCart() {
 function saveCart(cart) {
   localStorage.setItem(CART_KEY, JSON.stringify(cart));
   updateCartCount();
+  updateCartActions();
 }
 
 export function addToCart(bookId, quantity = 1) {
@@ -50,7 +52,7 @@ function updateAccountLink() {
   const link = document.querySelector("[data-account-link]");
   if (!link) return;
   const user = getSavedUser();
-  link.textContent = user ? "Кабинет" : "Войти";
+  link.textContent = translate(user ? "Кабинет" : "Войти");
 }
 
 // ---------- Карточка книги ----------
@@ -66,6 +68,33 @@ export function priceHtml(rub, currency, rates) {
   return `${formatRub(rub)}${alt ? `<span class="price-alt">${alt}</span>` : ""}`;
 }
 
+export function cartActionHtml(book, small = false) {
+  const quantity = getCart()[book.id] || 0;
+  const size = small ? " btn-small" : "";
+  return `<span class="cart-action" data-cart-book="${book.id}" data-stock="${book.stock}">
+    <button class="btn${size}" type="button" data-add-to-cart
+      ${quantity ? "hidden" : ""} ${book.stock === 0 ? "disabled" : ""}>${translate(book.stock === 0 ? "Нет в наличии" : "В корзину")}</button>
+    <span class="cart-stepper" role="group" aria-label="${escapeHtml(book.title)}" ${quantity ? "" : "hidden"}>
+      <button type="button" data-cart-step="-1" aria-label="${translate("Уменьшить количество")}">−</button>
+      <output aria-live="polite">${quantity}</output>
+      <button type="button" data-cart-step="1" aria-label="${translate("Увеличить количество")}"
+        ${quantity >= book.stock ? "disabled" : ""}>+</button>
+    </span>
+  </span>`;
+}
+
+function updateCartActions() {
+  const cart = getCart();
+  for (const action of document.querySelectorAll("[data-cart-book]")) {
+    const quantity = cart[action.dataset.cartBook] || 0;
+    action.querySelector("[data-add-to-cart]").hidden = quantity > 0;
+    action.querySelector(".cart-stepper").hidden = quantity === 0;
+    const output = action.querySelector("output");
+    if (output.textContent !== String(quantity)) output.textContent = quantity;
+    action.querySelector('[data-cart-step="1"]').disabled = quantity >= Number(action.dataset.stock);
+  }
+}
+
 export function bookCardHtml(book, currency = "RUB", rates = null) {
   const title = escapeHtml(book.title);
   return `
@@ -75,13 +104,12 @@ export function bookCardHtml(book, currency = "RUB", rates = null) {
           <img src="${book.cover}" alt="Обложка книги «${title}»" width="300" height="450" loading="lazy">
         </a>
         <div class="body">
-          <span class="genre-label">${escapeHtml(book.genre_name)}</span>
+          <span class="genre-label">${escapeHtml(translate(book.genre_name))}</span>
           <h3><a href="book.html?id=${book.id}">${title}</a></h3>
           <p class="author">${escapeHtml(book.author)}, ${book.year}</p>
           <div class="card-footer">
             <span class="price" data-price="${book.price}">${priceHtml(book.price, currency, rates)}</span>
-            <button class="btn btn-small" type="button" data-add-to-cart="${book.id}"
-              ${book.stock === 0 ? "disabled" : ""}>${book.stock === 0 ? "Нет в наличии" : "В корзину"}</button>
+            ${cartActionHtml(book, true)}
           </div>
         </div>
       </article>
@@ -91,18 +119,37 @@ export function bookCardHtml(book, currency = "RUB", rates = null) {
 // Одна подписка на весь список: работает и для карточек, добавленных позже
 export function handleAddToCartClicks(container) {
   container.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-add-to-cart]");
-    if (!button) return;
-    addToCart(Number(button.dataset.addToCart));
-    button.textContent = "Добавлено ✓";
-    setTimeout(() => { button.textContent = "В корзину"; }, 1200);
+    const button = event.target.closest("[data-add-to-cart], [data-cart-step]");
+    if (!button || button.disabled || button.hidden) return;
+    const action = button.closest("[data-cart-book]");
+    const id = Number(action.dataset.cartBook);
+    const quantity = getCart()[id] || 0;
+    const step = Number(button.dataset.cartStep || 1);
+    if (step > 0 && quantity >= Number(action.dataset.stock)) return;
+
+    const nextQuantity = quantity + step;
+    setCartQuantity(id, nextQuantity);
+    if (!nextQuantity) {
+      action.querySelector("[data-add-to-cart]").focus();
+    } else if (!quantity || button.disabled) {
+      action.querySelector('[data-cart-step="-1"]').focus();
+    }
+    if (!quantity && nextQuantity) container.dispatchEvent(new CustomEvent("book-added-to-cart"));
   });
 }
 
 export function showStatus(element, message, type = "") {
   element.className = `status ${type}`.trim();
-  element.textContent = message;
+  element.textContent = translate(message);
 }
 
+function refreshCartUi() {
+  updateCartCount();
+  updateCartActions();
+}
+window.addEventListener("pageshow", refreshCartUi);
+window.addEventListener("storage", (event) => {
+  if (event.key === CART_KEY || event.key === null) refreshCartUi();
+});
 updateCartCount();
 updateAccountLink();

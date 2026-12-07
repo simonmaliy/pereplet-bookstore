@@ -132,7 +132,8 @@ def list_genres() -> list[dict]:
 def list_books(genre: str | None = None, query: str | None = None,
                min_price: int | None = None, max_price: int | None = None,
                sort: str = "title", featured: bool | None = None,
-               ids: list[int] | None = None) -> list[dict]:
+               ids: list[int] | None = None, *, year: int | None = None,
+               binding: str | None = None, in_stock: bool = False) -> list[dict]:
     conditions, params = [], []
     if genre:
         conditions.append("g.slug = ?")
@@ -150,6 +151,14 @@ def list_books(genre: str | None = None, query: str | None = None,
     if featured is not None:
         conditions.append("b.featured = ?")
         params.append(int(featured))
+    if year is not None:
+        conditions.append("b.year = ?")
+        params.append(year)
+    if binding:
+        conditions.append("b.binding = ?")
+        params.append(binding)
+    if in_stock:
+        conditions.append("b.stock > 0")
     if ids:
         conditions.append(f"b.id IN ({', '.join('?' for _ in ids)})")
         params += ids

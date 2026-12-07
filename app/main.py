@@ -105,10 +105,14 @@ def get_books(
     max_price: Annotated[int | None, Query(ge=0)] = None,
     sort: Annotated[str, Query(pattern="^(title|price_asc|price_desc|year_desc)$")] = "title",
     featured: bool | None = None,
+    year: Annotated[int | None, Query(ge=1, le=9999)] = None,
+    binding: Annotated[str | None, Query(max_length=30)] = None,
+    in_stock: bool = False,
     ids: Annotated[str | None, Query(pattern=r"^\d+(,\d+)*$")] = None,
 ) -> list[dict]:
     id_list = [int(x) for x in ids.split(",")] if ids else None
-    return db.list_books(genre, q, min_price, max_price, sort, featured, id_list)
+    return db.list_books(genre, q, min_price, max_price, sort, featured, id_list,
+                         year=year, binding=binding, in_stock=in_stock)
 
 
 @app.get("/api/books/{book_id}", tags=["Каталог"], summary="Одна книга по идентификатору")

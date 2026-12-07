@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450" width="300" height="450">
+<rect width="300" height="450" fill="#354b46"/>
+<rect x="14" y="14" width="272" height="422" fill="none" stroke="#e9d9b8" stroke-width="1.5"/>
+<rect width="12" height="450" fill="#000" opacity=".18"/>
+<g text-anchor="middle" font-family="Georgia, serif">
+<text x="150" y="98" font-size="24" fill="#fbf6ec">Убийство Роджера</text><text x="150" y="130" font-size="24" fill="#fbf6ec">Экройда</text>
+<text x="150" y="388" font-size="15" fill="#e9d9b8">Агата Кристи</text>
+</g>
+<g fill="none" stroke="#e9d9b8" stroke-width="2" stroke-linejoin="round"><circle cx="138" cy="281" r="35"/><path d="m163 306 34 34"/></g>
+</svg>

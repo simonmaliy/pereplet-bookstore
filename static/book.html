@@ -7,6 +7,7 @@
   <title>Книга — «Переплёт»</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/language.js"></script>
   <script type="module" src="js/book.js"></script>
 </head>
 <body>
@@ -56,7 +57,7 @@
           </dl>
           <div class="buy-box">
             <span class="price" id="book-price"></span>
-            <button class="btn" type="button" id="add-to-cart">В корзину</button>
+            <span id="book-cart-action"></span>
             <button class="btn btn-outline" type="button" id="read-later">Прочитать позже</button>
           </div>
           <div class="currency-box">
@@ -65,15 +66,15 @@
             <span class="hint" id="currency-status" aria-live="polite"></span>
           </div>
           <p class="status" id="action-status" role="status"></p>
-          <details>
-            <summary>Доставка и самовывоз</summary>
+          <section class="answer-block">
+          <h3>Доставка и самовывоз</h3>
             <p>Самовывоз из магазина — бесплатно, в день заказа. Курьерская доставка по Санкт-Петербургу —
               1–2 дня, бесплатно при заказе от 1500 ₽.</p>
-          </details>
-          <details>
-            <summary>Обмен и возврат</summary>
+          </section>
+          <section class="answer-block">
+          <h3>Обмен и возврат</h3>
             <p>Книгу без следов использования можно вернуть или обменять в течение 14 дней с чеком.</p>
-          </details>
+          </section>
         </div>
       </article>
     </div>
@@ -88,7 +89,6 @@
     <div class="container">
       <div>
         <p><strong>«Переплёт»</strong> — книжный магазин</p>
-        <p>Учебный проект по дисциплине «Введение в интернет-технологии», 2026</p>
       </div>
       <div>
         <p>Санкт-Петербург, ул. Книжная, 12</p>
