@@ -64,13 +64,14 @@ registerForm.addEventListener("submit", (event) => {
   });
 });
 
-const modeButtons = document.querySelectorAll(".auth-switch button");
-for (const button of modeButtons) {
+const loginPanel = document.getElementById("login-panel");
+const registrationPanel = document.getElementById("register-panel");
+
+for (const button of document.querySelectorAll(".auth-mode")) {
   button.addEventListener("click", () => {
-    for (const mode of modeButtons) {
-      const selected = mode === button;
-      mode.setAttribute("aria-pressed", String(selected));
-      document.getElementById(mode.getAttribute("aria-controls")).hidden = !selected;
-    }
+    const target = document.getElementById(button.getAttribute("aria-controls"));
+    loginPanel.hidden = target !== loginPanel;
+    registrationPanel.hidden = target !== registrationPanel;
+    target.querySelector("h2").focus();
   });
 }

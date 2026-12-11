@@ -39,12 +39,8 @@
 
     <div class="container auth-layout">
       <div class="card">
-      <div class="auth-switch" aria-label="Вход и регистрация">
-        <button class="btn btn-outline" type="button" aria-pressed="true" aria-controls="login-panel">Вход</button>
-        <button class="btn btn-outline" type="button" aria-pressed="false" aria-controls="register-panel">Регистрация</button>
-      </div>
       <section id="login-panel" aria-labelledby="login-title">
-        <h2 id="login-title">Вход</h2>
+        <h2 id="login-title" tabindex="-1">Вход</h2>
         <form id="login-form" novalidate>
           <div class="field">
             <label for="login-email">E-mail</label>
@@ -59,10 +55,14 @@
           <button class="btn" type="submit">Войти</button>
           <p class="status" id="login-status" role="status"></p>
         </form>
+        <div class="auth-alternative">
+          <span>Нет аккаунта?</span>
+          <button class="auth-mode" type="button" aria-controls="register-panel">Зарегистрироваться</button>
+        </div>
       </section>
 
       <section id="register-panel" aria-labelledby="register-title" hidden>
-        <h2 id="register-title">Регистрация</h2>
+        <h2 id="register-title" tabindex="-1">Регистрация</h2>
         <form id="register-form" novalidate>
           <div class="field">
             <label for="reg-name">Имя</label>
@@ -88,6 +88,10 @@
           <button class="btn" type="submit">Зарегистрироваться</button>
           <p class="status" id="register-status" role="status"></p>
         </form>
+        <div class="auth-alternative">
+          <span>Уже есть аккаунт?</span>
+          <button class="auth-mode" type="button" aria-controls="login-panel">Войти</button>
+        </div>
       </section>
       </div>
     </div>

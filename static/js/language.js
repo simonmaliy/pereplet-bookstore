@@ -1,4 +1,6 @@
 const english = {
+  "Нет аккаунта?": "New here?",
+  "Уже есть аккаунт?": "Already have an account?",
   "Уменьшить количество": "Decrease quantity",
   "Увеличить количество": "Increase quantity",
   "Убрать": "Remove",

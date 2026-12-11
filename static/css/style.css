@@ -252,7 +252,9 @@ details summary { cursor: pointer; font-weight: 600; }
 .summary .total { font-size: 1.3rem; border-top: 1px solid var(--line); padding-top: 10px; }
 
 /* ===== Контакты ===== */
-.contacts-layout { display: grid; grid-template-columns: 1fr 1.3fr; gap: 24px; align-items: start; }
+.contacts-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
+.contacts-layout > .card { min-width: 0; }
+.contacts-layout > .card > h2 { margin-top: 0; }
 .contact-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; }
 .contact-list dt { font-weight: 600; }
 .contact-list dd { margin: 0; overflow-wrap: anywhere; }
@@ -260,8 +262,6 @@ details summary { cursor: pointer; font-weight: 600; }
 
 /* ===== Вход и кабинет ===== */
 .auth-layout { max-width: 540px; }
-.auth-switch { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
-.auth-switch [aria-pressed="true"] { background: var(--accent, #7a2e3a); color: #fff; }
 .directions iframe { display: block; width: 100%; height: 260px; border: 0; border-radius: 8px; }
 .directions { margin-block: 20px; }
 .account-layout { display: grid; grid-template-columns: 280px 1fr; gap: 24px; align-items: start; }
@@ -352,3 +352,25 @@ details summary { cursor: pointer; font-weight: 600; }
 }
 .cart-stepper button:hover:not(:disabled) { background: #ead4dd; }
 .cart-stepper button:disabled { opacity: 0.5; cursor: default; }
+
+/* Hide the decorative native chevrons while retaining select semantics. */
+select { appearance: none; }
+.auth-alternative {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin-top: 14px;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--border, #e4d8c4);
+}
+.auth-mode {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #7a2e3a;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
