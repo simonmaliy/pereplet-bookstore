@@ -363,7 +363,7 @@ select:not([multiple]) {
     radial-gradient(circle, currentColor 1.25px, transparent 1.6px);
   background-repeat: no-repeat;
   background-size: 4px 4px;
-  background-position: right 11px center, right 16px center, right 21px center;
+  background-position: right 14px top calc(50% - 5px), right 14px center, right 14px top calc(50% + 5px);
 }
 .auth-alternative {
   display: flex;
