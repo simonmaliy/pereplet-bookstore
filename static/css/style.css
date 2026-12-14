@@ -354,7 +354,17 @@ details summary { cursor: pointer; font-weight: 600; }
 .cart-stepper button:disabled { opacity: 0.5; cursor: default; }
 
 /* Hide the decorative native chevrons while retaining select semantics. */
-select { appearance: none; }
+select:not([multiple]) {
+  appearance: none;
+  padding-inline-end: 32px;
+  background-image:
+    radial-gradient(circle, currentColor 1.25px, transparent 1.6px),
+    radial-gradient(circle, currentColor 1.25px, transparent 1.6px),
+    radial-gradient(circle, currentColor 1.25px, transparent 1.6px);
+  background-repeat: no-repeat;
+  background-size: 4px 4px;
+  background-position: right 11px center, right 16px center, right 21px center;
+}
 .auth-alternative {
   display: flex;
   flex-wrap: wrap;
