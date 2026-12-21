@@ -1,9 +1,9 @@
-import { isEnglish, translate } from "./language.js";
+import { isEnglish, translate } from "./language.js?v=account-orders";
 // Страница книги: данные по идентификатору из адреса ?id=…
 
-import { apiRequest, getToken } from "./api.js";
-import { bookCardHtml, cartActionHtml, handleAddToCartClicks, priceHtml, showStatus } from "./common.js";
-import { setupCurrencySelect } from "./currency.js";
+import { apiRequest } from "./api.js?v=account-orders";
+import { bookCardHtml, cartActionHtml, handleAddToCartClicks, priceHtml, showStatus } from "./common.js?v=account-orders";
+import { setupCurrencySelect } from "./currency.js?v=account-orders";
 
 const bookId = Number(new URLSearchParams(location.search).get("id"));
 const statusElement = document.getElementById("book-status");
@@ -53,14 +53,14 @@ cartAction.addEventListener("book-added-to-cart", () => {
 });
 
 document.getElementById("read-later").addEventListener("click", async () => {
-  if (!getToken()) {
-    location.href = `login.html?next=${encodeURIComponent(location.pathname + location.search)}`;
-    return;
-  }
   try {
-    await apiRequest("/api/reading-list", { method: "POST", body: { book_id: book.id }, auth: true });
+    await apiRequest("/api/reading-list", { method: "POST", body: { book_id: book.id } });
     showStatus(actionStatus, "Книга добавлена в список «Прочитать позже».", "status-ok");
   } catch (error) {
+    if (error.status === 401) {
+      location.href = `login.html?next=${encodeURIComponent(location.pathname + location.search)}`;
+      return;
+    }
     showStatus(actionStatus, error.message, "status-error");
   }
 });

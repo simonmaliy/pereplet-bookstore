@@ -1,16 +1,19 @@
 // Вход и регистрация
 
-import { apiRequest, saveSession } from "./api.js";
-import { showStatus } from "./common.js";
-import { rules, validateForm, validateOnInput } from "./validation.js";
+import { apiRequest } from "./api.js?v=account-orders";
+import { showStatus } from "./common.js?v=account-orders";
+import { rules, validateForm, validateOnInput } from "./validation.js?v=account-orders";
 
 const loginForm = document.getElementById("login-form");
 const registerForm = document.getElementById("register-form");
+if (new URLSearchParams(location.search).has("password-changed")) {
+  showStatus(document.getElementById("login-status"), "Пароль изменён. Войдите заново.", "status-ok");
+}
 
 // Переход только на страницу этого же сайта, чтобы ссылка ?next= не уводила на чужой адрес
 function redirectAfterLogin() {
   const next = new URLSearchParams(location.search).get("next");
-  location.href = next && next.startsWith("/") && !next.startsWith("//") ? next : "account.html";
+  location.href = next && /^\/(?:account|cart|book)\.html(?:[?#].*)?$/.test(next) ? next : "account.html";
 }
 
 const loginRules = {
@@ -36,8 +39,7 @@ async function submit(form, statusElement, path, body) {
   button.disabled = true;
   showStatus(statusElement, "Отправляем…", "loader");
   try {
-    const result = await apiRequest(path, { method: "POST", body });
-    saveSession(result.token, result.user);
+    await apiRequest(path, { method: "POST", body });
     redirectAfterLogin();
   } catch (error) {
     showStatus(statusElement, error.message, "status-error");

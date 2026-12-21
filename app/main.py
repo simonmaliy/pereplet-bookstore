@@ -1,13 +1,15 @@
 """Серверное приложение книжного магазина «Переплёт»."""
 from contextlib import asynccontextmanager
 from typing import Annotated
+import os
+import re
+import sqlite3
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from . import config, db
 from .security import hash_password, new_session_token, verify_password
@@ -27,6 +29,31 @@ app = FastAPI(
     version="1.0.0",
 )
 
+SESSION_COOKIE = "pereplet_session"
+TrimmedName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=60)]
+Address = Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=250)]
+
+
+def validate_new_password(value: str) -> str:
+    if not value.strip() or len(value.encode("utf-8")) > 72:
+        raise ValueError("Пароль должен содержать непробельные символы и занимать не более 72 байт")
+    return value
+
+
+@app.middleware("http")
+async def protect_api(request: Request, call_next):
+    if not request.url.path.startswith("/api/"):
+        return await call_next(request)
+    origin = request.headers.get("origin")
+    if (request.method not in {"GET", "HEAD", "OPTIONS"} and origin
+            and origin != f"{request.url.scheme}://{request.url.netloc}"):
+        response = JSONResponse(status_code=403, content={"detail": "Недопустимый источник запроса"})
+    else:
+        response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$"
 
 
@@ -34,8 +61,15 @@ EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$"
 
 class RegisterRequest(BaseModel):
     email: str = Field(pattern=EMAIL_PATTERN, max_length=120)
-    name: str = Field(min_length=2, max_length=60)
+    name: TrimmedName
     password: str = Field(min_length=8, max_length=72)
+    _validate_password = field_validator("password")(validate_new_password)
+
+
+class PasswordChangeRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=72)
+    new_password: str = Field(min_length=8, max_length=72)
+    _validate_password = field_validator("new_password")(validate_new_password)
 
 
 class LoginRequest(BaseModel):
@@ -49,15 +83,24 @@ class ReadingListRequest(BaseModel):
 
 class OrderItem(BaseModel):
     book_id: int = Field(gt=0)
-    quantity: int = Field(gt=0, le=20)
+    quantity: int = Field(gt=0, le=db.MAX_BOOK_QUANTITY)
 
 
 class OrderRequest(BaseModel):
     items: list[OrderItem] = Field(min_length=1, max_length=50)
+    address: Address
+    phone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=32)]
+
+    @field_validator("phone")
+    @classmethod
+    def validate_phone(cls, value: str) -> str:
+        if not re.fullmatch(r"\+?[0-9 ()-]+", value) or not 10 <= sum(c.isdigit() for c in value) <= 15:
+            raise ValueError("Введите телефон из 10–15 цифр")
+        return value
 
 
 class FeedbackRequest(BaseModel):
-    name: str = Field(min_length=2, max_length=60)
+    name: TrimmedName
     email: str = Field(pattern=EMAIL_PATTERN, max_length=120)
     topic: str = Field(min_length=1, max_length=40)
     message: str = Field(min_length=10, max_length=1000)
@@ -74,14 +117,9 @@ def validation_error_handler(request: Request, exc: RequestValidationError) -> J
     )
 
 
-bearer = HTTPBearer(auto_error=False)
-
-
-def current_user(
-    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
-) -> dict:
-    """Проверка входа выполняется на сервере: без действующего токена — ответ 401."""
-    user = db.get_user_by_token(credentials.credentials) if credentials else None
+def current_user(request: Request) -> dict:
+    token = request.cookies.get(SESSION_COOKIE)
+    user = db.get_user_by_token(token) if token else None
     if not user:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Требуется вход в учётную запись")
     return user
@@ -127,31 +165,62 @@ def get_book(book_id: int) -> dict:
 
 @app.post("/api/auth/register", tags=["Учётные записи"], status_code=status.HTTP_201_CREATED,
           summary="Регистрация")
-def register(data: RegisterRequest) -> dict:
+def register(data: RegisterRequest, request: Request, response: Response) -> dict:
     email = data.email.lower()
-    if db.get_user_by_email(email):
-        raise HTTPException(status.HTTP_409_CONFLICT, "Пользователь с таким e-mail уже есть")
-    user_id = db.create_user(email, data.name.strip(), hash_password(data.password))
-    token = db.create_session(user_id, new_session_token())
-    return {"token": token, "user": {"id": user_id, "email": email, "name": data.name.strip()}}
+    password_hash = hash_password(data.password)
+    try:
+        user_id = db.create_user(email, data.name, password_hash)
+    except sqlite3.IntegrityError as exc:
+        if exc.sqlite_errorname != "SQLITE_CONSTRAINT_UNIQUE":
+            raise
+        raise HTTPException(status.HTTP_409_CONFLICT, "Пользователь с таким e-mail уже есть") from exc
+    start_session(request, response, user_id, password_hash)
+    return {"user": {"id": user_id, "email": email, "name": data.name}}
 
 
 @app.post("/api/auth/login", tags=["Учётные записи"], summary="Вход")
-def login(data: LoginRequest) -> dict:
+def login(data: LoginRequest, request: Request, response: Response) -> dict:
     user = db.get_user_by_email(data.email.lower())
     # Одинаковый ответ для неизвестного e-mail и неверного пароля
     if not user or not verify_password(data.password, user["password_hash"]):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Неверный e-mail или пароль")
-    token = db.create_session(user["id"], new_session_token())
-    return {"token": token, "user": {"id": user["id"], "email": user["email"], "name": user["name"]}}
+    start_session(request, response, user["id"], user["password_hash"])
+    return {"user": {"id": user["id"], "email": user["email"], "name": user["name"]}}
+
+
+def start_session(request: Request, response: Response, user_id: int, password_hash: str) -> None:
+    token = new_session_token()
+    if not db.create_session(user_id, token, password_hash):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Войдите заново")
+    previous = request.cookies.get(SESSION_COOKIE)
+    if previous:
+        db.delete_session(previous)
+    response.set_cookie(
+        SESSION_COOKIE, token, httponly=True, samesite="lax",
+        secure=request.url.scheme == "https" or os.getenv("RENDER") == "true",
+        max_age=config.SESSION_TTL_HOURS * 3600,
+    )
 
 
 @app.post("/api/auth/logout", tags=["Учётные записи"], summary="Выход")
-def logout(
-    user: CurrentUser,
-    credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer)],
-) -> dict:
-    db.delete_session(credentials.credentials)
+def logout(request: Request, response: Response) -> dict:
+    token = request.cookies.get(SESSION_COOKIE)
+    if token:
+        db.delete_session(token)
+    response.delete_cookie(SESSION_COOKIE)
+    return {"ok": True}
+
+
+@app.post("/api/auth/change-password", tags=["Учётные записи"], summary="Смена пароля")
+def change_password(data: PasswordChangeRequest, user: CurrentUser, response: Response) -> dict:
+    account = db.get_user_by_email(user["email"])
+    if not account or not verify_password(data.current_password, account["password_hash"]):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Текущий пароль неверен")
+    if data.current_password == data.new_password:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Новый пароль должен отличаться от текущего")
+    if not db.change_password(user["id"], account["password_hash"], hash_password(data.new_password)):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Пароль уже изменился. Войдите заново")
+    response.delete_cookie(SESSION_COOKIE)
     return {"ok": True}
 
 
@@ -185,6 +254,11 @@ def delete_reading_list(book_id: int, user: CurrentUser) -> dict:
 
 # ---------- Заказы ----------
 
+@app.get("/api/order-policy", tags=["Заказы"], summary="Условия доставки")
+def order_policy() -> dict:
+    return {"delivery_price": db.DELIVERY_PRICE, "free_from": db.FREE_DELIVERY_FROM}
+
+
 @app.post("/api/orders", tags=["Заказы"], status_code=status.HTTP_201_CREATED,
           summary="Оформить заказ из корзины")
 def create_order(data: OrderRequest, user: CurrentUser) -> dict:
@@ -192,11 +266,22 @@ def create_order(data: OrderRequest, user: CurrentUser) -> dict:
     for item in data.items:
         items[item.book_id] = items.get(item.book_id, 0) + item.quantity
     try:
-        return db.create_order(user["id"], items)
+        return db.create_order(user["id"], items, data.address, data.phone)
     except LookupError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc))
     except ValueError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc))
+
+
+@app.post("/api/orders/{order_id}/cancel", tags=["Заказы"], summary="Отменить свой новый заказ")
+def cancel_order(order_id: int, user: CurrentUser) -> dict:
+    try:
+        db.cancel_order(user["id"], order_id)
+    except LookupError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+    return {"ok": True}
 
 
 @app.get("/api/orders", tags=["Заказы"], summary="Мои заказы")

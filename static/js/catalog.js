@@ -1,10 +1,10 @@
-import { isEnglish, translate } from "./language.js";
+import { isEnglish, translate } from "./language.js?v=account-orders";
 // Каталог: фильтр, поиск, сортировка и пересчёт цен в валюту без перезагрузки
 
-import { apiRequest } from "./api.js";
-import { bookCardHtml, handleAddToCartClicks, showStatus } from "./common.js";
-import { getSelectedCurrency, setupCurrencySelect } from "./currency.js";
-import { setFieldError, validateForm } from "./validation.js";
+import { apiRequest } from "./api.js?v=account-orders";
+import { bookCardHtml, handleAddToCartClicks, showStatus } from "./common.js?v=account-orders";
+import { getSelectedCurrency, setupCurrencySelect } from "./currency.js?v=account-orders";
+import { setFieldError, validateForm } from "./validation.js?v=account-orders";
 
 const form = document.getElementById("filter-form");
 const genreSelect = document.getElementById("genre");

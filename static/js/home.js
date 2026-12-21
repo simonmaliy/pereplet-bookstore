@@ -1,9 +1,9 @@
-import { translate } from "./language.js";
+import { translate } from "./language.js?v=account-orders";
 // Главная: подборки по жанру переключаются без перезагрузки страницы
 
-import { getSelectedCurrency, loadRates } from "./currency.js";
-import { apiRequest } from "./api.js";
-import { bookCardHtml, handleAddToCartClicks, showStatus } from "./common.js";
+import { getSelectedCurrency, loadRates } from "./currency.js?v=account-orders";
+import { apiRequest } from "./api.js?v=account-orders";
+import { bookCardHtml, handleAddToCartClicks, showStatus } from "./common.js?v=account-orders";
 
 const currency = getSelectedCurrency();
 const rates = currency === "RUB" ? Promise.resolve(null) : loadRates().catch(() => null);

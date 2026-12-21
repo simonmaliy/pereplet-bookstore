@@ -4,6 +4,11 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 
 from . import config
+from .security import session_digest
+
+MAX_BOOK_QUANTITY = 20
+DELIVERY_PRICE = 250
+FREE_DELIVERY_FROM = 1500
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS genres (
@@ -36,7 +41,7 @@ CREATE TABLE IF NOT EXISTS users (
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
-    token      TEXT PRIMARY KEY,
+    token_hash TEXT PRIMARY KEY,
     user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     expires_at TEXT NOT NULL
 );
@@ -53,7 +58,10 @@ CREATE TABLE IF NOT EXISTS orders (
     user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     created_at TEXT NOT NULL,
     status     TEXT NOT NULL DEFAULT 'новый',
-    total      INTEGER NOT NULL
+    total      INTEGER NOT NULL,
+    delivery   INTEGER NOT NULL DEFAULT 0,
+    address    TEXT NOT NULL DEFAULT '',
+    phone      TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS order_items (
@@ -61,6 +69,7 @@ CREATE TABLE IF NOT EXISTS order_items (
     book_id  INTEGER NOT NULL REFERENCES books(id),
     quantity INTEGER NOT NULL CHECK (quantity > 0),
     price    INTEGER NOT NULL,
+    title    TEXT NOT NULL,
     PRIMARY KEY (order_id, book_id)
 );
 
@@ -109,6 +118,24 @@ def connect():
 def init_schema() -> None:
     with connect() as conn:
         conn.executescript(SCHEMA)
+        conn.execute("BEGIN IMMEDIATE")
+        session_columns = {row["name"] for row in conn.execute("PRAGMA table_info(sessions)")}
+        if "token" in session_columns:
+            conn.execute("PRAGMA secure_delete = ON")
+            conn.execute("DELETE FROM sessions")
+            conn.execute("ALTER TABLE sessions RENAME COLUMN token TO token_hash")
+        order_columns = {row["name"] for row in conn.execute("PRAGMA table_info(orders)")}
+        for name, statement in (
+            ("delivery", "ALTER TABLE orders ADD COLUMN delivery INTEGER NOT NULL DEFAULT 0"),
+            ("address", "ALTER TABLE orders ADD COLUMN address TEXT NOT NULL DEFAULT ''"),
+            ("phone", "ALTER TABLE orders ADD COLUMN phone TEXT NOT NULL DEFAULT ''"),
+        ):
+            if name not in order_columns:
+                conn.execute(statement)
+        item_columns = {row["name"] for row in conn.execute("PRAGMA table_info(order_items)")}
+        if "title" not in item_columns:
+            conn.execute("ALTER TABLE order_items ADD COLUMN title TEXT NOT NULL DEFAULT ''")
+            conn.execute("UPDATE order_items SET title = (SELECT title FROM books WHERE id = book_id)")
 
 
 def book_to_dict(row: sqlite3.Row) -> dict:
@@ -199,29 +226,41 @@ def create_user(email: str, name: str, password_hash: str) -> int:
         return cur.lastrowid
 
 
-def create_session(user_id: int, token: str) -> str:
+def create_session(user_id: int, token: str, password_hash: str) -> bool:
     expires = datetime.now(timezone.utc) + timedelta(hours=config.SESSION_TTL_HOURS)
     with connect() as conn:
-        conn.execute(
-            "INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)",
-            (token, user_id, expires.isoformat(timespec="seconds")),
+        result = conn.execute(
+            "INSERT INTO sessions (token_hash, user_id, expires_at) "
+            "SELECT ?, id, ? FROM users WHERE id = ? AND password_hash = ?",
+            (session_digest(token), expires.isoformat(timespec="seconds"), user_id, password_hash),
         )
-    return token
+        return result.rowcount == 1
 
 
 def get_user_by_token(token: str) -> dict | None:
     with connect() as conn:
         row = conn.execute(
             "SELECT u.id, u.email, u.name, u.created_at FROM sessions s "
-            "JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ?",
-            (token, now_iso()),
+            "JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?",
+            (session_digest(token), now_iso()),
         ).fetchone()
     return dict(row) if row else None
 
 
 def delete_session(token: str) -> None:
     with connect() as conn:
-        conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
+        conn.execute("DELETE FROM sessions WHERE token_hash = ?", (session_digest(token),))
+
+
+def change_password(user_id: int, old_hash: str, new_hash: str) -> bool:
+    with connect() as conn:
+        result = conn.execute(
+            "UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?",
+            (new_hash, user_id, old_hash),
+        )
+        if result.rowcount:
+            conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+        return result.rowcount == 1
 
 
 # ---------- Список «Прочитать позже» ----------
@@ -255,9 +294,12 @@ def remove_from_reading_list(user_id: int, book_id: int) -> bool:
 
 # ---------- Заказы ----------
 
-def create_order(user_id: int, items: dict[int, int]) -> dict:
+def create_order(user_id: int, items: dict[int, int], address: str, phone: str) -> dict:
     """items: {book_id: количество}. Цена берётся из базы, а не из запроса клиента."""
     with connect() as conn:
+        if not items or any(not 1 <= qty <= MAX_BOOK_QUANTITY for qty in items.values()):
+            raise ValueError(f"Допустимо не более {MAX_BOOK_QUANTITY} экземпляров каждой книги")
+        conn.execute("BEGIN IMMEDIATE")
         placeholders = ", ".join("?" for _ in items)
         rows = conn.execute(
             f"SELECT id, price, stock, title FROM books WHERE id IN ({placeholders})",
@@ -271,33 +313,54 @@ def create_order(user_id: int, items: dict[int, int]) -> dict:
         if short:
             raise ValueError(f"Недостаточно на складе: {', '.join(short)}")
 
-        total = sum(found[b]["price"] * qty for b, qty in items.items())
+        subtotal = sum(found[b]["price"] * qty for b, qty in items.items())
+        delivery = DELIVERY_PRICE if 0 < subtotal < FREE_DELIVERY_FROM else 0
+        total = subtotal + delivery
         cur = conn.execute(
-            "INSERT INTO orders (user_id, created_at, total) VALUES (?, ?, ?)",
-            (user_id, now_iso(), total),
+            "INSERT INTO orders (user_id, created_at, total, delivery, address, phone) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (user_id, now_iso(), total, delivery, address, phone),
         )
         order_id = cur.lastrowid
         conn.executemany(
-            "INSERT INTO order_items (order_id, book_id, quantity, price) VALUES (?, ?, ?, ?)",
-            [(order_id, b, qty, found[b]["price"]) for b, qty in items.items()],
+            "INSERT INTO order_items (order_id, book_id, quantity, price, title) VALUES (?, ?, ?, ?, ?)",
+            [(order_id, b, qty, found[b]["price"], found[b]["title"]) for b, qty in items.items()],
         )
         conn.executemany(
             "UPDATE books SET stock = stock - ? WHERE id = ?",
             [(qty, b) for b, qty in items.items()],
         )
-    return {"id": order_id, "total": total}
+    return {"id": order_id, "subtotal": subtotal, "delivery": delivery, "total": total}
+
+
+def cancel_order(user_id: int, order_id: int) -> None:
+    with connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        order = conn.execute(
+            "SELECT status FROM orders WHERE id = ? AND user_id = ?", (order_id, user_id)
+        ).fetchone()
+        if not order:
+            raise LookupError("Заказ не найден")
+        if order["status"] != "новый":
+            raise ValueError("Можно отменить только новый заказ")
+        conn.execute("UPDATE orders SET status = ? WHERE id = ?", ("отменён", order_id))
+        conn.execute(
+            "UPDATE books SET stock = stock + (SELECT quantity FROM order_items "
+            "WHERE order_id = ? AND book_id = books.id) "
+            "WHERE id IN (SELECT book_id FROM order_items WHERE order_id = ?)",
+            (order_id, order_id),
+        )
 
 
 def list_orders(user_id: int) -> list[dict]:
     with connect() as conn:
         orders = [dict(r) for r in conn.execute(
-            "SELECT id, created_at, status, total FROM orders WHERE user_id = ? ORDER BY id DESC",
+            "SELECT id, created_at, status, total, delivery, address, phone FROM orders WHERE user_id = ? ORDER BY id DESC",
             (user_id,),
         ).fetchall()]
         for order in orders:
             order["items"] = [dict(r) for r in conn.execute(
-                "SELECT oi.book_id, b.title, oi.quantity, oi.price FROM order_items oi "
-                "JOIN books b ON b.id = oi.book_id WHERE oi.order_id = ?",
+                "SELECT book_id, title, quantity, price FROM order_items WHERE order_id = ?",
                 (order["id"],),
             ).fetchall()]
     return orders

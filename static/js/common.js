@@ -1,8 +1,9 @@
-import { translate } from "./language.js";
+import { translate } from "./language.js?v=account-orders";
 // Общие функции для всех страниц: корзина, шапка, карточка книги
 
-import { getSavedUser } from "./api.js";
-import { convertPrice, formatRub } from "./currency.js";
+import { apiRequest } from "./api.js?v=account-orders";
+import { MAX_BOOK_QUANTITY } from "./order.js?v=account-orders";
+import { convertPrice, formatRub } from "./currency.js?v=account-orders";
 
 const CART_KEY = "pereplet-cart";
 
@@ -48,11 +49,15 @@ export function updateCartCount() {
 
 // ---------- Шапка: ссылка «Войти» или «Кабинет» ----------
 
-function updateAccountLink() {
+async function updateAccountLink() {
   const link = document.querySelector("[data-account-link]");
   if (!link) return;
-  const user = getSavedUser();
-  link.textContent = translate(user ? "Кабинет" : "Войти");
+  try {
+    await apiRequest("/api/me");
+    link.textContent = translate("Кабинет");
+  } catch {
+    link.textContent = translate("Войти");
+  }
 }
 
 // ---------- Карточка книги ----------
@@ -60,7 +65,11 @@ function updateAccountLink() {
 export function escapeHtml(text) {
   const div = document.createElement("div");
   div.textContent = text;
-  return div.innerHTML;
+  return div.innerHTML.replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+}
+
+export function coverSrc(cover) {
+  return /^img\/covers\/[0-9]+\.svg$/.test(cover) ? cover : "favicon.svg";
 }
 
 export function priceHtml(rub, currency, rates) {
@@ -71,14 +80,14 @@ export function priceHtml(rub, currency, rates) {
 export function cartActionHtml(book, small = false) {
   const quantity = getCart()[book.id] || 0;
   const size = small ? " btn-small" : "";
-  return `<span class="cart-action" data-cart-book="${book.id}" data-stock="${book.stock}">
+  return `<span class="cart-action" data-cart-book="${book.id}" data-stock="${Math.min(book.stock, MAX_BOOK_QUANTITY)}">
     <button class="btn${size}" type="button" data-add-to-cart
       ${quantity ? "hidden" : ""} ${book.stock === 0 ? "disabled" : ""}>${translate(book.stock === 0 ? "Нет в наличии" : "В корзину")}</button>
     <span class="cart-stepper" role="group" aria-label="${escapeHtml(book.title)}" ${quantity ? "" : "hidden"}>
       <button type="button" data-cart-step="-1" aria-label="${translate("Уменьшить количество")}">−</button>
       <output aria-live="polite">${quantity}</output>
       <button type="button" data-cart-step="1" aria-label="${translate("Увеличить количество")}"
-        ${quantity >= book.stock ? "disabled" : ""}>+</button>
+        ${quantity >= Math.min(book.stock, MAX_BOOK_QUANTITY) ? "disabled" : ""}>+</button>
     </span>
   </span>`;
 }
@@ -101,7 +110,7 @@ export function bookCardHtml(book, currency = "RUB", rates = null) {
     <li>
       <article class="book-card">
         <a class="cover-link" href="book.html?id=${book.id}" tabindex="-1" aria-hidden="true">
-          <img src="${book.cover}" alt="Обложка книги «${title}»" width="300" height="450" loading="lazy">
+          <img src="${coverSrc(book.cover)}" alt="Обложка книги «${title}»" width="300" height="450" loading="lazy">
         </a>
         <div class="body">
           <span class="genre-label">${escapeHtml(translate(book.genre_name))}</span>

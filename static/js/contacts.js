@@ -1,8 +1,8 @@
 // Контакты: форма обратной связи с проверкой полей
 
-import { apiRequest } from "./api.js";
-import { showStatus } from "./common.js";
-import { rules, validateForm, validateOnInput } from "./validation.js";
+import { apiRequest } from "./api.js?v=account-orders";
+import { showStatus } from "./common.js?v=account-orders";
+import { rules, validateForm, validateOnInput } from "./validation.js?v=account-orders";
 
 const form = document.getElementById("feedback-form");
 const statusElement = document.getElementById("feedback-status");

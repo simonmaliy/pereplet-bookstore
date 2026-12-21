@@ -1,4 +1,4 @@
-import { translate } from "./language.js";
+import { translate } from "./language.js?v=account-orders";
 // Проверка полей форм до отправки. Сообщение выводится рядом с полем.
 
 export const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/;

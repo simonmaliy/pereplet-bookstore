@@ -1,4 +1,4 @@
-import { isEnglish, translate } from "./language.js";
+import { isEnglish, translate } from "./language.js?v=account-orders";
 // Внешний источник данных: ежедневные курсы валют ЦБ РФ (www.cbr-xml-daily.ru)
 
 const RATES_URL = "https://www.cbr-xml-daily.ru/daily_json.js";

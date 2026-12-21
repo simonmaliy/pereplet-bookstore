@@ -7,8 +7,8 @@
   <title>Личный кабинет — «Переплёт»</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css?v=select-dots-vertical">
-  <script type="module" src="js/language.js"></script>
-  <script type="module" src="js/account.js"></script>
+  <script type="module" src="js/language.js?v=account-orders"></script>
+  <script type="module" src="js/account.js?v=account-orders"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Перейти к содержимому</a>
@@ -49,12 +49,32 @@
           <dt>С нами с</dt><dd id="profile-date"></dd>
         </dl>
         <button class="btn btn-outline" type="button" id="logout">Выйти</button>
+        <details class="section">
+          <summary>Сменить пароль</summary>
+          <form id="password-form">
+            <div class="field">
+              <label for="current-password">Текущий пароль</label>
+              <input id="current-password" name="current_password" type="password" autocomplete="current-password" required maxlength="72">
+            </div>
+            <div class="field">
+              <label for="new-password">Новый пароль</label>
+              <input id="new-password" name="new_password" type="password" autocomplete="new-password" required minlength="8" maxlength="72">
+            </div>
+            <button type="submit" class="btn">Сохранить пароль</button>
+            <p class="status" id="password-status" role="status"></p>
+          </form>
+        </details>
       </section>
 
       <div>
         <section class="card" aria-labelledby="reading-title">
           <h2 id="reading-title">Прочитать позже</h2>
           <p class="hint" id="reading-empty" hidden>Список пуст. Нажмите «Прочитать позже» на странице книги.</p>
+          <div class="field">
+            <label for="reading-search">Поиск по названию или автору</label>
+            <input id="reading-search" type="search">
+          </div>
+          <p id="reading-no-results" hidden>По вашему запросу ничего не найдено.</p>
           <div id="reading-list"></div>
         </section>
         <section class="card section" aria-labelledby="orders-title">
